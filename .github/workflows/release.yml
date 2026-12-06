@@ -44,7 +44,7 @@ jobs:
     # release, so a wrong allowlist would fail a release mid-tag. Audit
     # still records every endpoint for review.
     - name: harden runner
-      uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+      uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
       with:
         egress-policy: audit
 
@@ -56,7 +56,7 @@ jobs:
       run: rustup toolchain install
 
     - name: install cargo-auditable
-      uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
       with:
         tool: cargo-auditable
 
@@ -139,7 +139,7 @@ jobs:
       run: rustup toolchain install
 
     - name: install cargo-auditable
-      uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
       with:
         tool: cargo-auditable
 
@@ -186,7 +186,7 @@ jobs:
     timeout-minutes: 30
     steps:
     - name: harden runner
-      uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+      uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
       with:
         egress-policy: block
         allowed-endpoints: >
@@ -218,7 +218,7 @@ jobs:
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
     - name: install cargo-semver-checks
-      uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
       with:
         tool: cargo-semver-checks
 
@@ -254,7 +254,7 @@ jobs:
 
     steps:
     - name: harden runner
-      uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+      uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
       with:
         egress-policy: block
         allowed-endpoints: >
@@ -299,7 +299,7 @@ jobs:
     # dependency tree without reconstructing it. Generated BEFORE the
     # attestation step so the SBOM itself is covered by the provenance.
     - name: generate SBOM
-      uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+      uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
       with:
         syft-version: ${{ steps.pins.outputs.syft }}
         file: Cargo.lock
