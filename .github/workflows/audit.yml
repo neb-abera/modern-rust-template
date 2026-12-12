@@ -139,7 +139,7 @@ jobs:
         tar -xzf release.tar.gz -C release
         if out=$(cargo audit bin "release/$bin" 2>&1); then
           printf '%s\n' "$out"
-        elif printf '%s\n' "$out" | grep -q 'No dependency information found'; then
+        elif grep -q 'No dependency information found' <<<"$out"; then
           printf '%s\n' "$out"
           echo "release $tag predates cargo-auditable builds; the next release embeds the data"
         else
