@@ -128,7 +128,7 @@ STUB
     || fail "NOTICE does not name the new project on its first line"
   (cd "$work" && ./scripts/check-version.sh --tag v0.1.0 > /dev/null) \
     || fail "the new project does not start at version 0.1.0"
-  git -C "$tmp/remote.git" log -1 --format=%s main 2> /dev/null | grep -q '^Rename crate' \
+  grep -q '^Rename crate' < <(git -C "$tmp/remote.git" log -1 --format=%s main 2> /dev/null) \
     || fail "the rename commit was not pushed to the default branch"
 
   # The settings a strict branch policy depends on. Without the Update
@@ -146,12 +146,12 @@ STUB
   # put the template's NOTICE back, and require each to be reported.
   cp "$work/src/main.rs" "$tmp/main.rs"
   echo "// ${TEMPLATE_OWNER_REPO#*/}" >> "$work/src/main.rs"
-  leftovers "$work" | grep -q '^./src/main.rs:' \
+  grep -q '^./src/main.rs:' < <(leftovers "$work") \
     || fail "a planted leftover in src/main.rs was not reported"
   cp "$tmp/main.rs" "$work/src/main.rs"
   cp "$work/NOTICE" "$tmp/NOTICE"
   git show HEAD:NOTICE > "$work/NOTICE" 2> /dev/null || cp NOTICE "$work/NOTICE"
-  leftovers "$work" | grep -q '^./NOTICE:' \
+  grep -q '^./NOTICE:' < <(leftovers "$work") \
     || fail "the template's own NOTICE was not reported"
   cp "$tmp/NOTICE" "$work/NOTICE"
   [ -z "$(leftovers "$work")" ] || fail "restoring the planted files did not clear the scan"
