@@ -10,9 +10,10 @@
 # Runs monthly and does nothing when the lock files are current. It runs in
 # the toolchain image, so the lock files are resolved by the pinned stable
 # and nightly. Scheduled-only: this produces no PR-gating context, so it is
-# outside .github/required-checks and the drift guard's scope. PRs opened
-# with the default workflow token do not trigger CI. Close and reopen the
-# PR (or push an empty commit) to run the checks.
+# outside .github/required-checks and the drift guard's scope.
+# The PR opens with a token from the repository's GitHub App, so its
+# required checks run. Without the App it opens with the workflow token,
+# and its checks start on the first push to its branch.
 name: cargo-update
 
 on:
@@ -79,10 +80,31 @@ jobs:
           } > "$RUNNER_TEMP/cargo-update-summary.md"
           rm -f .cargo-update-summary
 
+      # A pull request opened with the workflow's own token starts no
+      # workflow, so its required checks never report. A token from the
+      # repository's GitHub App starts them. The App needs Contents and Pull
+      # requests read and write. Its client ID goes in the
+      # UPGRADE_APP_CLIENT_ID variable and its private key in the
+      # UPGRADE_APP_PRIVATE_KEY secret.
+      - name: mint the GitHub App token
+        id: app-token
+        if: steps.update.outputs.updates == 'true' && vars.UPGRADE_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.UPGRADE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.UPGRADE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: say the PR will wait for a push to run its checks
+        if: steps.update.outputs.updates == 'true' && vars.UPGRADE_APP_CLIENT_ID == ''
+        run: echo "::warning::UPGRADE_APP_CLIENT_ID is not set, so this PR opens with the workflow token and its required checks wait for the first push to its branch."
+
       - name: open the update PR
         if: steps.update.outputs.updates == 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           branch: chore/cargo-update
           delete-branch: true
           # Commit via GitHub's API so the commit is signed by GitHub itself;
