@@ -44,7 +44,7 @@ jobs:
     # release, so a wrong allowlist would fail a release mid-tag. Audit
     # still records every endpoint for review.
     - name: harden runner
-      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
       with:
         egress-policy: audit
 
@@ -56,7 +56,7 @@ jobs:
       run: rustup toolchain install
 
     - name: install cargo-auditable
-      uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
       with:
         tool: cargo-auditable
 
@@ -139,7 +139,7 @@ jobs:
       run: rustup toolchain install
 
     - name: install cargo-auditable
-      uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
       with:
         tool: cargo-auditable
 
@@ -186,7 +186,7 @@ jobs:
     timeout-minutes: 30
     steps:
     - name: harden runner
-      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
       with:
         egress-policy: block
         allowed-endpoints: >
@@ -218,7 +218,7 @@ jobs:
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
     - name: install cargo-semver-checks
-      uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
       with:
         tool: cargo-semver-checks
 
@@ -254,7 +254,7 @@ jobs:
 
     steps:
     - name: harden runner
-      uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+      uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
       with:
         egress-policy: block
         allowed-endpoints: >
