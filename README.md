@@ -107,7 +107,8 @@ for performance, secure by design, the Rust sibling of
 
 * **One verification suite.** `make verify` runs every check with a
   pass/fail tally: the toolchain pins, the required-contexts list, workflow
-  concurrency, the attribution and prose checks, a release build and tests
+  concurrency, container paths under Git Bash, the attribution and prose
+  checks, a release build and tests
   with warnings as errors, line coverage against the floor, clippy, rustdoc,
   Miri, the Kani proofs and the proof canary, cargo-deny, cargo-vet, a fuzz
   smoke run, an executable smoke test, a benchmark smoke run, the release

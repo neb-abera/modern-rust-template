@@ -9,6 +9,8 @@
 # root-owned build artifacts are left behind.
 
 set -eu
+# Git Bash would rewrite the container paths below. See check-container-paths.sh.
+export MSYS_NO_PATHCONV=1
 
 cd "$(dirname "$0")/.."
 

@@ -32,8 +32,9 @@ tested without scaffolding.
 ## The verify suite and required checks
 
 `./scripts/verify.sh` is the local mirror of CI: consistency checks on the
-toolchain pins, the required-contexts list and workflow concurrency, the
-attribution and prose checks, build and tests with warnings as errors, line
+toolchain pins, the required-contexts list, workflow concurrency and
+container paths under Git Bash, the attribution and prose checks, build and
+tests with warnings as errors, line
 coverage against the floor in `coverage-floor.txt`, clippy, rustdoc, Miri,
 Kani, cargo-deny, cargo-vet, a fuzz smoke run, a benchmark smoke run, the
 release size budget and its canary, package purity, the mutation canary and
