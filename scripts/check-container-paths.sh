@@ -4,20 +4,27 @@
 # as `-w "C:/Program Files/Git/repo"`, and the container never starts.
 # MSYS_NO_PATHCONV=1 turns the rewrite off. Linux and macOS ignore it.
 #
-# The setting goes beside the docker run. With the rewrite off, git and curl
-# cannot open a Git Bash path such as /tmp/x. A Makefile that exports the
-# setting for every recipe breaks each script that hands one of them a
-# temporary file.
+# The setting goes on the docker command and nowhere wider. With the rewrite
+# off, git and curl cannot open a Git Bash path such as /tmp/x. An export
+# reaches every program the Makefile or the script starts, and breaks each one
+# that hands git or curl a temporary file.
 #
-# This check fails when a Makefile target or a script hands Docker a
-# container path without the setting, or when the Makefile exports the
-# setting for every recipe.
+#   Makefile   MSYS_NO_PATHCONV=1 docker run ... on the recipe line, or
+#              `target: export MSYS_NO_PATHCONV := 1` on a target that runs
+#              docker and nothing else.
+#   Script     docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
+#              or the setting in front of the one command.
+#
+# This check fails when a Makefile recipe or a script hands Docker a
+# container path without the setting, when the Makefile exports the setting
+# for every recipe, or when a script exports it.
 #
 #   check-container-paths.sh [ROOT]     Check ROOT, or the repository.
 #   check-container-paths.sh --self-test
 set -euo pipefail
 
-DOCKER_PATH='docker( compose)? run.*( -w | --workdir |:)/[A-Za-z]'
+# docker, docker compose, or a Makefile's $(DOCKER) and $(COMPOSE).
+DOCKER_PATH='(docker( compose)?|[$][(](DOCKER|COMPOSE)[)]) run.*( -w | --workdir |:)/[A-Za-z]'
 
 uncovered_targets() { # Makefile: prints each target that needs the setting and lacks it
   awk -v pattern="$DOCKER_PATH" '
@@ -28,7 +35,7 @@ uncovered_targets() { # Makefile: prints each target that needs the setting and 
         target = text
         sub(/:.*/, "", target)
         if (text ~ /^[A-Za-z0-9_.-]+: *export MSYS_NO_PATHCONV *:?= *1$/) covered[target] = 1
-      } else if (text ~ /^\t/ && text !~ /^\t[ \t]*#/ && text ~ pattern) {
+      } else if (text ~ /^\t/ && text !~ /^\t[ \t]*#/ && text ~ pattern && text !~ /MSYS_NO_PATHCONV=1 /) {
         needs[target] = 1
       }
       text = ""
@@ -41,14 +48,16 @@ check() { # root: prints one line per finding
   local root="$1" f t
   if [ -f "$root/Makefile" ]; then
     ! grep -Eq '^export MSYS_NO_PATHCONV' "$root/Makefile" ||
-      echo "Makefile: 'export MSYS_NO_PATHCONV' covers every recipe. Set it on the target that runs docker."
+      echo "Makefile: 'export MSYS_NO_PATHCONV' covers every recipe. Set it on the docker run line."
     while IFS= read -r t; do
-      echo "Makefile: target $t runs docker with a container path and no '$t: export MSYS_NO_PATHCONV := 1'"
+      echo "Makefile: target $t runs docker with a container path and no MSYS_NO_PATHCONV=1 on that line"
     done < <(uncovered_targets "$root/Makefile")
   fi
   for f in "$root"/scripts/*.sh "$root"/scripts/*/*.sh "$root"/tools/*/*.sh "$root"/grader/scripts/*.sh; do
     [ -f "$f" ] || continue
     [ "$(basename "$f")" != check-container-paths.sh ] || continue
+    ! grep -Eq '^[[:space:]]*export MSYS_NO_PATHCONV' "$f" ||
+      echo "${f#"$root"/}: 'export MSYS_NO_PATHCONV' reaches every program the script starts. Set it on the docker command."
     # No pipe: under pipefail a grep -q that stops early can fail the pipe.
     grep -Eq "$DOCKER_PATH" < <(grep -Ev '^[[:space:]]*#' "$f") || continue
     grep -q 'MSYS_NO_PATHCONV=1' "$f" ||
@@ -71,7 +80,7 @@ self_test() {
   # shellcheck disable=SC2059 # the recipe is the format: it holds the escapes
   printf "shell: export MSYS_NO_PATHCONV := 1\n$recipe" > "$dir/Makefile"
   # shellcheck disable=SC2016
-  printf 'export MSYS_NO_PATHCONV=1\ndocker run --rm -v "$PWD":/src:ro -w /src img\n' > "$dir/scripts/good.sh"
+  printf 'docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }\ndocker run --rm -v "$PWD":/src:ro -w /src img\n' > "$dir/scripts/good.sh"
   printf '# docker run -w /src in a comment\ndocker compose build app\n' > "$dir/scripts/plain.sh"
   expect "a covered tree passes" 0
   # shellcheck disable=SC2059
@@ -87,6 +96,17 @@ self_test() {
   # shellcheck disable=SC2016
   printf 'docker run --rm -v "$PWD":/src:ro img\n' > "$dir/scripts/mount.sh"
   expect "a mount with no setting is found" 2
+  rm "$dir/scripts/workdir.sh" "$dir/scripts/mount.sh"
+  # shellcheck disable=SC2016
+  printf 'export MSYS_NO_PATHCONV=1\ndocker run --rm -v "$PWD":/src:ro img\n' > "$dir/scripts/export.sh"
+  expect "a script that exports the setting is found" 1
+  rm "$dir/scripts/export.sh"
+  # shellcheck disable=SC2016
+  printf 'run:\n\t$(DOCKER) run --rm -v $(CURDIR):/repo:ro img\n' > "$dir/Makefile"
+  expect "a Makefile recipe that names docker by a variable is found" 1
+  # shellcheck disable=SC2016
+  printf 'run:\n\tMSYS_NO_PATHCONV=1 $(DOCKER) run --rm -v $(CURDIR):/repo:ro img\n' > "$dir/Makefile"
+  expect "a recipe line that carries the setting passes" 0
   return "$failed"
 }
 
@@ -98,7 +118,7 @@ root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 found="$(check "$root")"
 if [ -n "$found" ]; then
   printf '%s\n' "$found" >&2
-  echo "error: Git Bash would rewrite a container path, or the Makefile turns the rewrite off for every recipe." >&2
+  echo "error: Git Bash would rewrite a container path, or the setting reaches more than the docker command." >&2
   exit 1
 fi
-echo "container paths: every Makefile target and script that calls docker run is covered"
+echo "container paths: every docker run carries the setting, and nothing wider does"

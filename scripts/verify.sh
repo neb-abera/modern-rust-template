@@ -324,10 +324,10 @@ banner "Container paths: Git Bash on Windows leaves every container path alone"
 if ./scripts/check-container-paths.sh --self-test > "$LOG" 2>&1 \
    && ./scripts/check-container-paths.sh >> "$LOG" 2>&1; then
   cat "$LOG"
-  pass "Every Makefile target and script that hands Docker a container path turns the rewrite off"
+  pass "Every docker run carries the setting, and nothing wider does"
 else
   cat "$LOG"
-  fail "Container paths (a docker run with a container path and no MSYS_NO_PATHCONV=1, a Makefile that sets it for every recipe, or a broken self-test)"
+  fail "Container paths (a docker run with a container path and no MSYS_NO_PATHCONV=1, an export that reaches more than the docker command, or a broken self-test)"
 fi
 
 banner "Attribution: no commit on this branch credits an AI"
