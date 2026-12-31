@@ -19,7 +19,8 @@
 #      the Update branch button and auto-merge
 #   3. enables branch protection on the default branch requiring every
 #      check CI reports on a pull request, plus required commit signatures
-#      when this machine is configured to sign
+#      when this machine is configured to sign. A branch does not have to be
+#      up to date to merge
 #
 # Requirements: git, and the GitHub CLI (`gh`, https://cli.github.com)
 # authenticated as an admin of the repository. Safe to re-run: every step is
@@ -131,13 +132,13 @@ STUB
   grep -q '^Rename crate' < <(git -C "$tmp/remote.git" log -1 --format=%s main 2> /dev/null) \
     || fail "the rename commit was not pushed to the default branch"
 
-  # The settings a strict branch policy depends on. Without the Update
-  # branch button a pull request that falls behind can never merge, and
-  # auto-merge stays armed on it forever.
+  # The settings Dependabot's auto-merge depends on. A branch that must be up
+  # to date falls behind at the next merge, and its auto-merge waits forever.
   for field in delete_branch_on_merge=true allow_update_branch=true allow_auto_merge=true; do
     grep -q -- "$field" "$tmp/gh.log" || fail "no gh api call sets $field"
   done
-  grep -q '"strict": true' "$tmp/gh.log" || fail "branch protection is not strict"
+  grep -q '"strict": false' "$tmp/gh.log" \
+    || fail "branch protection requires a branch to be up to date"
   want=$(./scripts/check-required-contexts.sh --json)
   grep -qF "\"contexts\": $want" "$tmp/gh.log" \
     || fail "branch protection did not require exactly .github/required-checks"
@@ -275,10 +276,8 @@ gh api -X PUT "repos/$owner_repo/vulnerability-alerts" > /dev/null
 done_ "Dependabot alerts"
 # Merged PR branches delete themselves; without this every merged PR leaves
 # a dead branch behind, and the branch list turns to noise within a few
-# dozen PRs. Branch protection below is strict (a PR must be up to date
-# with the default branch), so the Update branch button has to exist or a
-# Dependabot PR that falls behind can never become mergeable. Auto-merge is
-# what dependabot-automerge.yml arms.
+# dozen PRs. The Update branch button updates a pull request that is
+# behind. Auto-merge is what dependabot-automerge.yml arms.
 gh api -X PATCH "repos/$owner_repo" \
   -F delete_branch_on_merge=true \
   -F allow_update_branch=true \
@@ -292,6 +291,10 @@ done_ "merged PR branches are deleted, the Update branch button and auto-merge a
 # scripts/check-required-contexts.sh (a verify.sh gate) fails when that list
 # and the pull-request jobs disagree, and runs here first so a drifted list
 # never reaches GitHub.
+#
+# "strict" is off: a branch does not have to be up to date to merge. With it
+# on, each merge leaves the other open pull requests behind, and an armed
+# auto-merge waits until someone updates the branch.
 
 step "Enabling branch protection on $default_branch"
 ./scripts/check-required-contexts.sh > /dev/null
@@ -299,7 +302,7 @@ contexts=$(./scripts/check-required-contexts.sh --json)
 gh api -X PUT "repos/$owner_repo/branches/$default_branch/protection" --input - > /dev/null <<JSON
 {
   "required_status_checks": {
-    "strict": true,
+    "strict": false,
     "contexts": $contexts
   },
   "enforce_admins": true,
@@ -309,7 +312,7 @@ gh api -X PUT "repos/$owner_repo/branches/$default_branch/protection" --input - 
   "allow_deletions": false
 }
 JSON
-done_ "every check in .github/required-checks required, strict, enforced for admins"
+done_ "every check in .github/required-checks required, enforced for admins"
 
 # Required commit signatures are a separate sub-resource of branch
 # protection with their own endpoint, not a field of the PUT above, so they
