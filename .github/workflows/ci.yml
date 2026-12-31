@@ -915,6 +915,13 @@ jobs:
     - name: shellcheck over the scripts
       run: docker run --rm -v "$PWD":/repo -w /repo --entrypoint shellcheck lint-tools scripts/*.sh
 
+    # Git Bash on Windows rewrites a container path such as /repo unless
+    # MSYS_NO_PATHCONV=1 is set. The check needs only the runner's shell.
+    - name: container paths survive Git Bash (self-test first)
+      run: |
+        ./scripts/check-container-paths.sh --self-test
+        ./scripts/check-container-paths.sh
+
     # verify.sh skips a check whose prerequisite failed and names the
     # failure. Its self-test runs it on copies of the tree with cargo and the
     # other checkers stubbed, so it needs only the runner's shell tools.

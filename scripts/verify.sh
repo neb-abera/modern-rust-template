@@ -320,6 +320,16 @@ else
   fail "Concurrency (a workflow can cancel or replace a run outside a pull request, or a broken self-test)"
 fi
 
+banner "Container paths: Git Bash on Windows leaves every container path alone"
+if ./scripts/check-container-paths.sh --self-test > "$LOG" 2>&1 \
+   && ./scripts/check-container-paths.sh >> "$LOG" 2>&1; then
+  cat "$LOG"
+  pass "Every Makefile target and script that hands Docker a container path turns the rewrite off"
+else
+  cat "$LOG"
+  fail "Container paths (a docker run with a container path and no MSYS_NO_PATHCONV=1, a Makefile that sets it for every recipe, or a broken self-test)"
+fi
+
 banner "Attribution: no commit on this branch credits an AI"
 # The commit-msg hook and the Claude PreToolUse gate both run on the machine
 # making the commit, so neither sees one made anywhere they are not installed.
